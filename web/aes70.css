@@ -1,0 +1,8 @@
+/* Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+.aes70-device, .aes70-objects { color: var(--wbs-ink, #e6eaee); }
+.aes70-card { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; overflow: auto; font-size: 0.72rem; padding: 0 10px; box-sizing: border-box; }
+.aes70-port { font-size: 1.4rem; }
+.aes70-counts { display: flex; flex-wrap: wrap; gap: 8px; }
+.aes70-field { display: flex; flex-direction: column; gap: 2px; }
+.aes70-row { display: grid; grid-template-columns: 7em 1fr auto; gap: 8px; }
+.aes70-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

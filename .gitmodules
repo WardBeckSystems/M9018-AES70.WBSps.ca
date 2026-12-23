@@ -1,0 +1,3 @@
+[submodule "libaes70.NET"]
+	path = libaes70.NET
+	url = https://github.com/DeutscheSoft/libaes70.NET.git

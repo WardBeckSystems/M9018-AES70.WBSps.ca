@@ -1,0 +1,41 @@
+{
+  "views": [
+    {
+      "view": "discovery",
+      "tab": "AES70",
+      "minModules": 2,
+      "models": [
+        "M9018"
+      ],
+      "selectors": {
+        ".aes70-device": 1,
+        ".aes70-objects": 1
+      }
+    }
+  ],
+  "rust": {
+    "crates": [
+      "wbs-aes70"
+    ]
+  },
+  "api": [
+    {
+      "path": "/api/aes70",
+      "keys": [
+        "port",
+        "serving",
+        "control",
+        "objects",
+        "modules",
+        "controllers"
+      ]
+    },
+    {
+      "path": "/api/aes70/objects",
+      "keys": [
+        "total",
+        "objects"
+      ]
+    }
+  ]
+}

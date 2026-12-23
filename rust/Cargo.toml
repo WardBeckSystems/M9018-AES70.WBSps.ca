@@ -1,0 +1,24 @@
+# Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
+[package]
+name = "wbs-aes70"
+description = "AES70 (Open Control Architecture) device: every parameter of the Tap one object over OCP.1 (Open Control Protocol 1) on TCP :9018, set by controllers and told to subscribers"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[lib]
+name = "wbs_aes70"
+
+[dependencies]
+serde_json.workspace = true
+mdns-sd.workspace = true
+wbs-common.workspace = true
+wbs-log.workspace = true
+wbs-net.workspace = true
+wbs-plugin.workspace = true
+wbs-sdp.workspace = true
+
+[build-dependencies]
+wbs-plugin-build.workspace = true

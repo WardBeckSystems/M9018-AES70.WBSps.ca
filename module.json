@@ -1,0 +1,57 @@
+{
+  "modules": [
+    {
+      "model": "M9018",
+      "name": "AES70 Device",
+      "foot": "AES70 DEVICE",
+      "does": "EVERY PARAMETER AN AES70 OBJECT",
+      "view": "discovery",
+      "archive": null,
+      "from": null,
+      "core": {
+        "repo": "WardBeckSystems/M9018-AES70.WBSps.ca",
+        "path": "rust/src",
+        "crate": "wbs-aes70"
+      },
+      "engine": {
+        "plugin": "aes70",
+        "device": "server"
+      },
+      "io": {
+        "in": "data",
+        "out": "data"
+      },
+      "guide": [
+        "WATCH PORT. Controllers connect to it.",
+        "PUSH CONTROL to let controllers set values.",
+        "WATCH CONTROLLERS count up."
+      ]
+    },
+    {
+      "model": "M9018",
+      "name": "AES70 Objects",
+      "foot": "OBJECTS",
+      "does": "NUMBER, PATH, CLASS AND VALUE",
+      "view": "discovery",
+      "archive": null,
+      "from": null,
+      "core": {
+        "repo": "WardBeckSystems/M9018-AES70.WBSps.ca",
+        "path": "rust/src",
+        "crate": "wbs-aes70"
+      },
+      "engine": {
+        "plugin": "aes70",
+        "device": "server"
+      },
+      "io": {
+        "in": "data",
+        "out": "none"
+      },
+      "guide": [
+        "TYPE part of a path.",
+        "WATCH the objects and values."
+      ]
+    }
+  ]
+}
