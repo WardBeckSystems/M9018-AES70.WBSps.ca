@@ -50,7 +50,7 @@
       },
       "guide": [
         "TYPE part of a path.",
-        "COPY a path to your controller.",
+        "TYPE that path in your controller.",
         "WATCH the objects and values."
       ]
     }
