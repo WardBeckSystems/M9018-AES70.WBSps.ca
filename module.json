@@ -22,9 +22,9 @@
         "out": "data"
       },
       "guide": [
-        "WATCH PORT. Controllers connect to it.",
+        "WATCH the address your controller joins.",
         "PUSH CONTROL to let controllers set values.",
-        "WATCH CONTROLLERS count up."
+        "WATCH the count go up."
       ]
     },
     {
