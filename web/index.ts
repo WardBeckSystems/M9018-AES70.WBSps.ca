@@ -42,7 +42,7 @@ export class Aes70View {
       <section class="dv-m498 aes70-device" data-rack-break="page" data-rack-group="AES70" data-rack-units="3" style="--rack-units:3" aria-label="AES70 DEVICE">
         ${top}<div class="wbs-mod-does">AES70 DEVICE</div>
         <div class="aes70-card">
-          <div><button type="button" class="dv-key" data-aes70="control" aria-pressed="false" title="Controllers may set while it is lit; off, AES70 is read only">CONTROL</button></div>
+          <div><button type="button" class="wbs-key dv-key" data-aes70="control" aria-pressed="false" title="Controllers may set while it is lit; off, AES70 is read only">CONTROL</button></div>
           <div class="aes70-port" data-aes70-port></div>
           <div data-aes70-where></div>
           <div class="aes70-counts" data-aes70-counts></div>
