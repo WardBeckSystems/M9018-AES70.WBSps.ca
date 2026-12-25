@@ -6,7 +6,7 @@ use crate::tree::{self, Tree};
 use crate::wire::{self, kind, Reader, Status, Writer};
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{IpAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -25,6 +25,9 @@ enum Subscription {
 
 /// One controller.
 struct Client {
+    /// The controller's address. Why: `WBS_CONTROL_PEERS` decides by it who can write. AES70 (OCP.1, Open Control
+    /// Protocol 1) carries no token here.
+    peer: Option<IpAddr>,
     stream: Mutex<TcpStream>,
     subscriptions: Mutex<HashMap<u32, Subscription>>,
 }
@@ -71,19 +74,20 @@ pub fn serve(listener: TcpListener) {
             .name("aes70-receive".into())
             .spawn(move || {
                 let number = NEXT.fetch_add(1, Ordering::Relaxed);
-                receive(number, stream);
+                let peer = stream.peer_addr().ok().map(|address| address.ip());
+                receive(number, stream, peer);
                 crate::lock(clients()).remove(&number);
             })
             .ok();
     }
 }
 
-fn receive(number: u64, mut stream: TcpStream) {
+fn receive(number: u64, mut stream: TcpStream, peer: Option<IpAddr>) {
     let _ = stream.set_nodelay(true);
     let _ = stream.set_read_timeout(Some(TICK));
     let Ok(writer) = stream.try_clone() else { return };
     let _ = writer.set_write_timeout(Some(Duration::from_secs(2)));
-    let client = Arc::new(Client { stream: Mutex::new(writer), subscriptions: Default::default() });
+    let client = Arc::new(Client { peer, stream: Mutex::new(writer), subscriptions: Default::default() });
     crate::lock(clients()).insert(number, client.clone());
     let mut received = Vec::new();
     let mut buffer = [0u8; 4096];
@@ -153,7 +157,7 @@ fn run(client: &Client, command: &wire::Command) -> Result<(u8, Vec<u8>), Status
     params::want();
     let read = |path: &str| params::find_served(path).map_or(serde_json::Value::Null, |entry| entry.value);
     let write = |parameter: &params::Param, value: serde_json::Value| {
-        if !crate::control() {
+        if !wbs_common::guard::control_write_allowed(client.peer, None) || !crate::control() {
             return Err(Status::PermissionDenied);
         }
         params::set(&parameter.path, &value).map(|_| ()).map_err(|error| {
@@ -221,5 +225,35 @@ fn transmit() {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use wbs_plugin::params::Param;
+
+    /// With WBS_CONTROL_PEERS set, a Set from an address that is not listed is answered PermissionDenied, although
+    /// CONTROL is on; a Get still answers.
+    #[test]
+    fn an_unlisted_address_reads_and_does_not_write() {
+        params::declare(vec![Param::boolean("aes70test", "aes70test/on", "AES70TEST · ON").write("/api/aes70test", r#"{"on": $v}"#)]);
+        wbs_common::guard::set_control_peers(Some("192.0.2.10"));
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let client = |peer: &str| Client {
+            peer: Some(peer.parse().unwrap()),
+            stream: Mutex::new(TcpStream::connect(listener.local_addr().unwrap()).unwrap()),
+            subscriptions: Default::default(),
+        };
+        let number = *current_tree().numbers.get("aes70test/on").expect("the parameter is an object");
+        // OcaBoolean: GetSetting (5,1) and SetSetting (5,2)
+        let command = |index: u16, parameters: Vec<u8>| wire::Command { handle: 1, target: number, level: 5, index, parameters };
+        let set = command(2, vec![1]);
+        assert!(matches!(run(&client("192.0.2.99"), &set), Err(Status::PermissionDenied)));
+        for allowed in ["192.0.2.10", "127.0.0.1"] {
+            assert!(!matches!(run(&client(allowed), &set), Err(Status::PermissionDenied)), "{allowed}");
+        }
+        assert!(run(&client("192.0.2.99"), &command(1, Vec::new())).is_ok());
+        wbs_common::guard::set_control_peers(None);
     }
 }
