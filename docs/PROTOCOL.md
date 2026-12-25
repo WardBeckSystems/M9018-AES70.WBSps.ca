@@ -8,7 +8,8 @@
 | Port | TCP 9018 (`WBS_AES70_PORT`) |
 | Discovery | Bonjour (DNS-SD, Domain Name System Service Discovery) `_oca._tcp`, `txtvers=1`, `protovers=1` |
 | Network | every interface while the install profile announces; else 127.0.0.1 |
-| Keep-alive | in seconds or milliseconds, as the controller asks; closed after three missed |
+| Keep-alive | in seconds or milliseconds, as the controller asks; closed after three missed; a controller silent for 10 minutes is closed in any case |
+| Controllers | at most 32 at a time; the next is closed |
 
 ## Object tree
 

@@ -10,6 +10,7 @@ use std::net::{IpAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
+use wbs_common::limit::{ConnectionLimit, IDLE_TIMEOUT, MAXIMUM_CONNECTIONS};
 use wbs_plugin::params;
 
 /// How often the changes go out, and how often a quiet connection is looked at.
@@ -65,20 +66,25 @@ pub fn current_tree() -> Arc<Tree> {
     tree
 }
 
-/// Serves each controller on its own thread, and tells the changes.
+/// The longest silence of a controller before its connection is closed: three of the keepalive intervals that it asked
+/// for, and at most IDLE_TIMEOUT (also for a controller that asked for none). Why: a silent connection, or one with a
+/// huge interval, must not hold its place for ever.
+fn longest_silence(keepalive: Option<Duration>) -> Duration {
+    keepalive.map_or(IDLE_TIMEOUT, |interval| interval.saturating_mul(3).min(IDLE_TIMEOUT))
+}
+
+/// Serves each controller on its own thread (at most MAXIMUM_CONNECTIONS), and tells the changes.
 pub fn serve(listener: TcpListener) {
     std::thread::Builder::new().name("aes70-transmit".into()).spawn(transmit).ok();
     static NEXT: AtomicU64 = AtomicU64::new(1);
+    let limit = ConnectionLimit::new("AES70", MAXIMUM_CONNECTIONS);
     for stream in listener.incoming().flatten() {
-        std::thread::Builder::new()
-            .name("aes70-receive".into())
-            .spawn(move || {
-                let number = NEXT.fetch_add(1, Ordering::Relaxed);
-                let peer = stream.peer_addr().ok().map(|address| address.ip());
-                receive(number, stream, peer);
-                crate::lock(clients()).remove(&number);
-            })
-            .ok();
+        limit.spawn("aes70-receive", move || {
+            let number = NEXT.fetch_add(1, Ordering::Relaxed);
+            let peer = stream.peer_addr().ok().map(|address| address.ip());
+            receive(number, stream, peer);
+            crate::lock(clients()).remove(&number);
+        });
     }
 }
 
@@ -137,10 +143,10 @@ fn receive(number: u64, mut stream: TcpStream, peer: Option<IpAddr>) {
                 Err(_) => return,
             }
         }
+        if heard.elapsed() > longest_silence(keepalive.as_ref().map(|(interval, _)| *interval)) {
+            return;
+        }
         if let Some((interval, bytes)) = &keepalive {
-            if heard.elapsed() > *interval * 3 {
-                return;
-            }
             if told.elapsed() >= *interval {
                 client.send(&wire::keepalive(bytes));
                 told = Instant::now();
@@ -255,5 +261,27 @@ mod tests {
         }
         assert!(run(&client("192.0.2.99"), &command(1, Vec::new())).is_ok());
         wbs_common::guard::set_control_peers(None);
+    }
+
+    #[test]
+    fn a_silent_controller_is_not_kept_for_ever() {
+        assert_eq!(longest_silence(None), IDLE_TIMEOUT);
+        assert_eq!(longest_silence(Some(Duration::from_secs(2))), Duration::from_secs(6));
+        assert_eq!(longest_silence(Some(Duration::from_secs(u64::MAX))), IDLE_TIMEOUT);
+    }
+
+    #[test]
+    fn a_flood_gets_no_more_than_the_maximum() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        std::thread::spawn(move || serve(listener));
+        // each is closed by the server or held: one over the maximum is closed
+        let held: Vec<TcpStream> = (0..MAXIMUM_CONNECTIONS).map(|_| TcpStream::connect(address).unwrap()).collect();
+        let mut over = TcpStream::connect(address).unwrap();
+        over.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        assert!(matches!(over.read(&mut [0u8; 1]), Ok(0)), "the connection over the maximum stayed open");
+        let mut first = &held[0];
+        first.set_read_timeout(Some(Duration::from_millis(200))).unwrap();
+        assert!(first.read(&mut [0u8; 1]).is_err(), "a connection within the maximum was closed");
     }
 }
