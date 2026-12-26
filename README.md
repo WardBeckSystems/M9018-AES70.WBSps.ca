@@ -209,6 +209,14 @@ The draft profile is in [midi/README.md](midi/README.md) and [midi/profile.json]
 - [docs/INSTALL.md](docs/INSTALL.md): installing with the Tap, ports, settings
 - [TEST.md](TEST.md): automated tests and the test by hand
 
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+```
+
 ## Licence
 
 Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
