@@ -25,7 +25,7 @@ $W set demo/level 99       # ParameterOutOfRange
 
 ## By hand
 
-1. XTM: CONTROL → AES70. DEVICE reads `PORT 9018`.
+1. XTM: NMOS → AES70. DEVICE reads `PORT 9018`.
 2. OBJECTS: PATH `faders/1/`: the objects show with their values.
 3. `ward-beck-aes70 localhost 9018 set faders/1/level -10`: the fader moves.
 4. CONTROL off, set again: `PermissionDenied`.

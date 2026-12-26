@@ -15,7 +15,7 @@ on objects, and subscribes to their changes.
 | Part | Folder | What it does |
 |---|---|---|
 | Device (back) | [rust/](rust/) | OCP.1 (Open Control Protocol 1) on TCP :9018: receives every Set, transmits every change |
-| Face (front) | [web/](web/) | XTM: CONTROL → AES70: the DEVICE and OBJECTS modules |
+| Face (front) | [web/](web/) | XTM: NMOS → AES70: the DEVICE and OBJECTS modules |
 | Controller | [controller/](controller/) | `ward-beck-aes70`: list, get, set, watch, verify any AES70 device |
 | Library | [libaes70.NET/](libaes70.NET/) | [DeutscheSoft/libaes70.NET](https://github.com/DeutscheSoft/libaes70.NET) (MIT), a submodule, unchanged |
 

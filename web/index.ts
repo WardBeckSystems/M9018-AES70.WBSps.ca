@@ -1,6 +1,6 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * AES70, a tab of CONTROL: the faces of the Tap's AES70 (Open Control Architecture) device.
+ * AES70, a tab of the discovery view (its key is in NMOS (Networked Media Open Specifications)): the faces of the Tap's AES70 (Open Control Architecture) device.
  *
  * - AES70 DEVICE: CONTROL (controllers may set), the port and where it is served, the counts.
  * - AES70 OBJECTS: every parameter as its object: number, path, class and value, with a filter.
