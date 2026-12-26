@@ -1,0 +1,118 @@
+{
+ "format": 1,
+ "units": {
+  "api": {
+   "format": 1,
+   "unit": "api",
+   "status": "skipped",
+   "why": "--no-api",
+   "date": "2026-12-26T13:37:39Z",
+   "fingerprint": "1e10ab94934caecc2224acbee15e7f28d24642771e29577d2606db88e0edb1c4",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "45dc0391587493ac879cebeb106f49088c1e74d1",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "74e82bc9b9b5"
+  },
+  "checks": {
+   "format": 1,
+   "unit": "checks",
+   "status": "skipped",
+   "why": "none listed",
+   "date": "2026-12-26T13:37:39Z",
+   "fingerprint": "1e10ab94934caecc2224acbee15e7f28d24642771e29577d2606db88e0edb1c4",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "45dc0391587493ac879cebeb106f49088c1e74d1",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "74e82bc9b9b5"
+  },
+  "golden": {
+   "format": 1,
+   "unit": "golden",
+   "status": "skipped",
+   "why": "discovery-aes70: no test/golden/discovery-aes70.json (write it with --bless)",
+   "date": "2026-12-26T13:37:39Z",
+   "fingerprint": "1e10ab94934caecc2224acbee15e7f28d24642771e29577d2606db88e0edb1c4",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "45dc0391587493ac879cebeb106f49088c1e74d1",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "74e82bc9b9b5"
+  },
+  "links": {
+   "format": 1,
+   "unit": "links",
+   "status": "pass",
+   "why": "6 pages, 20 links, external skipped",
+   "date": "2026-12-26T13:37:39Z",
+   "fingerprint": "1e10ab94934caecc2224acbee15e7f28d24642771e29577d2606db88e0edb1c4",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "45dc0391587493ac879cebeb106f49088c1e74d1",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "74e82bc9b9b5"
+  },
+  "rust": {
+   "format": 1,
+   "unit": "rust",
+   "status": "skipped",
+   "why": "--no-rust",
+   "date": "2026-12-26T13:37:39Z",
+   "fingerprint": "1e10ab94934caecc2224acbee15e7f28d24642771e29577d2606db88e0edb1c4",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "45dc0391587493ac879cebeb106f49088c1e74d1",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "74e82bc9b9b5"
+  }
+ },
+ "sets": {
+  "74e82bc9b9b5": [
+   "AES70.WBSps.ca/.gitignore",
+   "AES70.WBSps.ca/.gitmodules",
+   "AES70.WBSps.ca/LICENSE",
+   "AES70.WBSps.ca/NOTICE",
+   "AES70.WBSps.ca/README.md",
+   "AES70.WBSps.ca/TEST.md",
+   "AES70.WBSps.ca/controller/.gitignore",
+   "AES70.WBSps.ca/controller/AES70-Controller.csproj",
+   "AES70.WBSps.ca/controller/Program.cs",
+   "AES70.WBSps.ca/docs/CONTROLLER.md",
+   "AES70.WBSps.ca/docs/INSTALL.md",
+   "AES70.WBSps.ca/docs/PROTOCOL.md",
+   "AES70.WBSps.ca/libaes70.NET",
+   "AES70.WBSps.ca/midi/README.md",
+   "AES70.WBSps.ca/midi/profile.json",
+   "AES70.WBSps.ca/module-interface.json",
+   "AES70.WBSps.ca/module.json",
+   "AES70.WBSps.ca/rust/Cargo.toml",
+   "AES70.WBSps.ca/rust/build.rs",
+   "AES70.WBSps.ca/rust/examples/demo_device.rs",
+   "AES70.WBSps.ca/rust/src/lib.rs",
+   "AES70.WBSps.ca/rust/src/plugin.rs",
+   "AES70.WBSps.ca/rust/src/server.rs",
+   "AES70.WBSps.ca/rust/src/tree.rs",
+   "AES70.WBSps.ca/rust/src/wire.rs",
+   "AES70.WBSps.ca/test/module-test.json",
+   "AES70.WBSps.ca/test/run.mjs",
+   "AES70.WBSps.ca/web/aes70.css",
+   "AES70.WBSps.ca/web/index.ts"
+  ]
+ }
+}
