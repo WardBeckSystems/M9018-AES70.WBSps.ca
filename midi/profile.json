@@ -33,7 +33,12 @@
         "DeviceInfo",
         "State"
       ],
-      "parameters": []
+      "parameters": [
+        {
+          "path": "aes70/control",
+          "kind": "bool"
+        }
+      ]
     }
   ]
 }

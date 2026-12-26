@@ -19,4 +19,4 @@ Profile `7D 00 00 13 01`. Resources: ResourceList, DeviceInfo, State.
 
 | Parameter | Kind |
 |---|---|
-| none published | |
+| `aes70/control` | bool |
