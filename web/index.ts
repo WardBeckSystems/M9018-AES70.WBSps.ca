@@ -14,6 +14,7 @@ import './aes70.css';
 import { ShownTimer } from '../../src/modules/visible-loop';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import { tapBase } from '../../src/core/tap-base';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
 /** The model number: the port it works on. */
 const MODEL = 'M9018';
@@ -25,9 +26,6 @@ interface Status { port: number; serving: boolean; local_only: boolean | null; c
 /** The reply of GET /api/aes70/objects. */
 interface Objects { total: number; objects: { number: number; path: string; class: string; value: unknown }[] }
 
-/** Escapes text for HTML (HyperText Markup Language). */
-const escapeHtml = (value: unknown) =>
-  String(value ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 
 /** The AES70 DEVICE and AES70 OBJECTS modules. */
 export class Aes70View {
@@ -87,7 +85,7 @@ export class Aes70View {
       .then((reply) => {
         this.find('[data-aes70-total]').textContent = `${reply.total} OBJECTS${reply.total > reply.objects.length ? ` · ${reply.objects.length} SHOWN` : ''}`;
         this.find('[data-aes70-list]').innerHTML = reply.objects.map((object) =>
-          `<div class="aes70-row" title="class ${object.class}"><span>${object.number}</span><span class="aes70-path">${escapeHtml(object.path)}</span><span class="snmp-v">${escapeHtml(object.value)}</span></div>`).join('');
+          `<div class="aes70-row" title="class ${object.class}"><span>${object.number}</span><span class="aes70-path">${escapeMarkup(object.path)}</span><span class="snmp-v">${escapeMarkup(object.value)}</span></div>`).join('');
       })
       .catch(() => {});
   }
