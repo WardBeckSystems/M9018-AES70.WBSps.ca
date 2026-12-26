@@ -31,3 +31,11 @@ $W set demo/level 99       # ParameterOutOfRange
 4. CONTROL off, set again: `PermissionDenied`.
 
 Last test by hand: not recorded.
+
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+```
