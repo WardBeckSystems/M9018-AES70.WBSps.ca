@@ -2,6 +2,10 @@
 
 ## Automated
 
+From a clone of this repository alone: `node test/run.mjs` (it fetches the shell that
+[module-interface.json](module-interface.json) names and writes `test/results/`; the guide is "Test a module" in the XTM's
+[docs/SDK.md](https://github.com/WardBeckSystems/XTM.WBSps.ca/blob/main/docs/SDK.md#test-a-module)).
+
 In the Tap: `cargo test -p wbs-aes70` (framing, strings, every parameter kind read and written, stable numbers, limits)
 and `cargo test -p wbs-x-control-protocols` (every parameter of every video plugin has its AES70 object).
 
