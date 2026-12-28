@@ -31,9 +31,166 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
-      "parameters": []
+      "parameters": [],
+      "blocks": [
+        {
+          "name": "M9018/announce",
+          "label": "BONJOUR",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "M9018/tcp",
+          "label": "TCP 9018",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M9018/decode",
+          "label": "OCP.1 DECODE",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M9018/watch",
+          "label": "KEEP ALIVE",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "M9018/dispatch",
+          "label": "COMMAND DISPATCH",
+          "role": "switch",
+          "parameters": []
+        },
+        {
+          "name": "M9018/tree",
+          "label": "OBJECT TREE",
+          "role": "store",
+          "parameters": []
+        },
+        {
+          "name": "M9018/control",
+          "label": "CONTROL SWITCH",
+          "role": "switch",
+          "parameters": []
+        },
+        {
+          "name": "M9018/registry",
+          "label": "PARAMETER REGISTRY",
+          "role": "store",
+          "parameters": []
+        },
+        {
+          "name": "M9018/subscriptions",
+          "label": "SUBSCRIPTIONS",
+          "role": "store",
+          "parameters": []
+        },
+        {
+          "name": "M9018/changes",
+          "label": "CHANGE POLL",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "M9018/reply",
+          "label": "RESPONSE / NOTIFY",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "M9018/status",
+          "label": "STATUS API",
+          "role": "output",
+          "parameters": []
+        }
+      ],
+      "connections": [
+        {
+          "source": "M9018/tcp",
+          "destination": "M9018/decode",
+          "control": false
+        },
+        {
+          "source": "M9018/decode",
+          "destination": "M9018/dispatch",
+          "control": false
+        },
+        {
+          "source": "M9018/dispatch",
+          "destination": "M9018/tree",
+          "control": false
+        },
+        {
+          "source": "M9018/announce",
+          "destination": "M9018/tcp",
+          "control": true
+        },
+        {
+          "source": "M9018/decode",
+          "destination": "M9018/watch",
+          "control": true
+        },
+        {
+          "source": "M9018/watch",
+          "destination": "M9018/tcp",
+          "control": true
+        },
+        {
+          "source": "M9018/dispatch",
+          "destination": "M9018/subscriptions",
+          "control": false
+        },
+        {
+          "source": "M9018/tree",
+          "destination": "M9018/control",
+          "control": false
+        },
+        {
+          "source": "M9018/control",
+          "destination": "M9018/registry",
+          "control": false
+        },
+        {
+          "source": "M9018/registry",
+          "destination": "M9018/tree",
+          "control": false
+        },
+        {
+          "source": "M9018/registry",
+          "destination": "M9018/changes",
+          "control": false
+        },
+        {
+          "source": "M9018/tree",
+          "destination": "M9018/reply",
+          "control": false
+        },
+        {
+          "source": "M9018/subscriptions",
+          "destination": "M9018/changes",
+          "control": true
+        },
+        {
+          "source": "M9018/changes",
+          "destination": "M9018/reply",
+          "control": false
+        },
+        {
+          "source": "M9018/tree",
+          "destination": "M9018/status",
+          "control": false
+        },
+        {
+          "source": "M9018/status",
+          "destination": "M9018/control",
+          "control": true
+        }
+      ]
     }
   ]
 }

@@ -1,5 +1,46 @@
 # M9018 AES70
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### M9018 AES70 Device and Objects
+
+```mermaid
+flowchart LR
+    M9018__announce(["BONJOUR"])
+    M9018__tcp(["TCP 9018"])
+    M9018__decode["OCP.1 DECODE"]
+    M9018__watch>"KEEP ALIVE"]
+    M9018__dispatch{{"COMMAND DISPATCH"}}
+    M9018__tree[("OBJECT TREE")]
+    M9018__control{{"CONTROL SWITCH"}}
+    M9018__registry[("PARAMETER REGISTRY")]
+    M9018__subscriptions[("SUBSCRIPTIONS")]
+    M9018__changes>"CHANGE POLL"]
+    M9018__reply(["RESPONSE / NOTIFY"])
+    M9018__status(["STATUS API"])
+    M9018__tcp --> M9018__decode
+    M9018__decode --> M9018__dispatch
+    M9018__dispatch --> M9018__tree
+    M9018__announce -.-> M9018__tcp
+    M9018__decode -.-> M9018__watch
+    M9018__watch -.-> M9018__tcp
+    M9018__dispatch --> M9018__subscriptions
+    M9018__tree --> M9018__control
+    M9018__control --> M9018__registry
+    M9018__registry --> M9018__tree
+    M9018__registry --> M9018__changes
+    M9018__tree --> M9018__reply
+    M9018__subscriptions -.-> M9018__changes
+    M9018__changes --> M9018__reply
+    M9018__tree --> M9018__status
+    M9018__status -.-> M9018__control
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|

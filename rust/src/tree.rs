@@ -7,6 +7,7 @@
 use crate::wire::{Reader, Status, Writer};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
+use wbs_plugin::blocks::Graph;
 use wbs_plugin::params::{Kind, Param};
 
 pub const DEVICE_MANAGER: u32 = 1;
@@ -22,6 +23,24 @@ pub struct Tree {
     pub parameters: HashMap<u32, Param>,
     /// parameter path → object number
     pub numbers: HashMap<String, u32>,
+    /// the blocks of the devices inside the module blocks (wbs_plugin::blocks): object number → block
+    pub blocks: BTreeMap<u32, Container>,
+    /// parameter object number → the block that holds it, when a device block holds it
+    holders: HashMap<u32, u32>,
+    /// the signal paths between devices
+    root_paths: Vec<(u32, u32, bool)>,
+}
+
+/// One OcaBlock below a module block: a device, or one processing block of a device.
+pub struct Container {
+    pub role: String,
+    pub label: String,
+    pub owner: u32,
+    pub members: Vec<u32>,
+    /// the signal paths between the members: (source block, destination block, side chain or control)
+    pub paths: Vec<(u32, u32, bool)>,
+    /// "gain", "mute" …: what the block does
+    pub kind: String,
 }
 
 /// A number from the path (FNV-1a, Fowler–Noll–Vo), above the numbers that AES70 keeps for itself.
@@ -50,7 +69,116 @@ impl Tree {
             tree.numbers.insert(parameter.path.clone(), number);
             tree.parameters.insert(number, parameter);
         }
+        let graph = wbs_plugin::blocks::graph(tree.parameters.values());
+        tree.lay(&graph, &mut free);
         tree
+    }
+
+    /// Puts the parameters that the block model names into device and processing blocks, with the signal paths.
+    /// The number of a parameter's object does not change, only its owner.
+    fn lay(&mut self, graph: &Graph, free: &mut dyn FnMut(&str) -> u32) {
+        let mut places = vec![(0, 0); graph.blocks.len()];
+        for device in &graph.devices {
+            let Some(module) = self.modules.get_mut(device.module) else { continue };
+            let device_number = free(&format!("device:{}", device.name));
+            let module_number = module.0;
+            module.1.push(device_number);
+            let mut members = Vec::new();
+            for &place in &device.blocks {
+                let block = &graph.blocks[place];
+                let number = free(&format!("block:{}", block.name));
+                members.push(number);
+                places[place] = (number, device_number);
+                let held: Vec<u32> = block.parameters.iter().filter_map(|path| self.numbers.get(path).copied()).collect();
+                for &parameter in &held {
+                    self.holders.insert(parameter, number);
+                }
+                self.blocks.insert(number, Container { role: block.name.clone(), label: block.label.clone(), owner: device_number, members: held, paths: Vec::new(), kind: block.role.clone() });
+            }
+            self.blocks.insert(device_number, Container { role: device.name.clone(), label: device.title.clone(), owner: module_number, members, paths: Vec::new(), kind: "device".into() });
+        }
+        for (_, members) in self.modules.values_mut() {
+            members.retain(|number| !self.holders.contains_key(number));
+        }
+        // a path inside one device is in its block; one between devices is in the root block
+        for link in &graph.links {
+            let ((source, source_device), (destination, destination_device)) = (places[link.source], places[link.destination]);
+            if source == 0 || destination == 0 {
+                continue;
+            }
+            let path = (source, destination, link.control);
+            match self.blocks.get_mut(&source_device).filter(|_| source_device == destination_device) {
+                Some(device) => device.paths.push(path),
+                None => self.root_paths.push(path),
+            }
+        }
+    }
+
+    /// The members of a block, and all below them: (member, the block that holds it).
+    fn below(&self, target: u32, members: &[u32]) -> Vec<(u32, u32)> {
+        let mut all = Vec::new();
+        for &number in members {
+            all.push((number, target));
+            if let Some(block) = self.blocks.get(&number) {
+                all.extend(self.below(number, &block.members));
+            }
+        }
+        all
+    }
+
+    /// The ports of a block that some signal path uses: (direction, index, control).
+    fn ports(&self, number: u32) -> Vec<(u8, u16, bool)> {
+        let mut ports = std::collections::BTreeSet::new();
+        for (source, destination, control) in self.blocks.values().flat_map(|block| &block.paths).chain(&self.root_paths) {
+            let index = if *control { CONTROL_PORT } else { MAIN_PORT };
+            if *source == number {
+                ports.insert((OUTPUT, index, *control));
+            }
+            if *destination == number {
+                ports.insert((INPUT, index, *control));
+            }
+        }
+        ports.into_iter().collect()
+    }
+
+    /// The standard OCA class of a parameter when its block says what it is: a level of a gain block is an OcaGain,
+    /// a mute key of a mute block is an OcaMute. Else the class of its kind.
+    pub fn standard_of(&self, number: u32) -> Option<Standard> {
+        let parameter = self.parameters.get(&number)?;
+        let block = self.blocks.get(self.holders.get(&number)?)?;
+        match &parameter.kind {
+            Kind::Number { unit: "dB", .. } if block.kind == "gain" => Some(Standard::Gain),
+            Kind::Bool if block.kind == "mute" && parameter.path.ends_with("mute") => Some(Standard::Mute),
+            _ => None,
+        }
+    }
+
+    fn class_at(&self, number: u32) -> &'static [u16] {
+        match (self.standard_of(number), self.parameters.get(&number)) {
+            (Some(Standard::Gain), _) => &[1, 1, 1, 5],
+            (Some(Standard::Mute), _) => &[1, 1, 1, 2],
+            (None, Some(parameter)) => class_of(&parameter.kind),
+            (None, None) => BLOCK,
+        }
+    }
+
+    /// The property that a change of this object reports.
+    pub fn property_at(&self, number: u32) -> (u16, u16) {
+        match (self.standard_of(number), self.parameters.get(&number)) {
+            (Some(_), _) => (4, 1),
+            (None, Some(parameter)) => property_of(&parameter.kind),
+            (None, None) => (5, 1),
+        }
+    }
+
+    /// The value of this object's parameter as AES70 writes it.
+    pub fn encode_at(&self, number: u32, value: &Value) -> Writer {
+        match (self.standard_of(number), self.parameters.get(&number)) {
+            // OcaMuteState: 1 muted, 2 unmuted
+            (Some(Standard::Mute), _) => Writer::default().byte(if value.as_bool().unwrap_or(false) { 1 } else { 2 }),
+            (_, Some(parameter)) => encode(&parameter.kind, value),
+            (_, None) => Writer::default(),
+        }
     }
 
     fn block(&self, number: u32) -> Option<(&'static str, &[u32])> {
@@ -58,7 +186,14 @@ impl Tree {
     }
 }
 
-/// The class of a parameter's object.
+/// The standard OCA actuator that a parameter is served as.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Standard {
+    Gain,
+    Mute,
+}
+
+/// The class of a parameter's object by its kind.
 pub fn class_of(kind: &Kind) -> &'static [u16] {
     match kind {
         Kind::Bool | Kind::Action => &[1, 1, 1, 1, 1],
@@ -69,6 +204,33 @@ pub fn class_of(kind: &Kind) -> &'static [u16] {
 }
 
 const BLOCK: &[u16] = &[1, 1, 3];
+/// OcaIODirection
+const INPUT: u8 = 1;
+const OUTPUT: u8 = 2;
+/// Each block has at most one audio or data port and one control port in each direction.
+const MAIN_PORT: u16 = 1;
+const CONTROL_PORT: u16 = 2;
+
+/// One OcaPort: the owner, its identifier (direction and index) and its role.
+fn port(writer: Writer, owner: u32, direction: u8, index: u16, control: bool) -> Writer {
+    writer.long(owner).byte(direction).short(index).string(match (direction, control) {
+        (INPUT, false) => "in",
+        (INPUT, true) => "control in",
+        (_, false) => "out",
+        (_, true) => "control out",
+    })
+}
+
+/// The map of OcaSignalPath: an index, the source port, the destination port.
+fn signal_paths(tree: &Tree, paths: &[(u32, u32, bool)]) -> Writer {
+    let start = Writer::default().short(paths.len() as u16);
+    paths.iter().enumerate().fold(start, |writer, (place, (source, destination, control))| {
+        debug_assert!(tree.blocks.contains_key(source) && tree.blocks.contains_key(destination));
+        let index = if *control { CONTROL_PORT } else { MAIN_PORT };
+        let writer = port(writer.short(place as u16 + 1), *source, OUTPUT, index, *control);
+        port(writer, *destination, INPUT, index, *control)
+    })
+}
 
 /// One object in a member list: its number and its class identification.
 fn member(writer: Writer, number: u32, class: &[u16]) -> Writer {
@@ -139,12 +301,16 @@ pub fn call(
     }
     let parameter = tree.parameters.get(&target);
     let block = tree.block(target);
+    let container = tree.blocks.get(&target);
     let (class, role, label, owner): (&[u16], String, String, u32) = if target == ROOT {
         (BLOCK, "Root".into(), device_name.into(), 0)
     } else if let Some((name, _)) = block {
         (BLOCK, name.into(), name.to_uppercase(), ROOT)
+    } else if let Some(container) = container {
+        (BLOCK, container.role.clone(), container.label.clone(), container.owner)
     } else if let Some(parameter) = parameter {
-        (class_of(&parameter.kind), parameter.path.clone(), parameter.label.clone(), tree.modules[parameter.module].0)
+        let owner = tree.holders.get(&target).copied().unwrap_or_else(|| tree.modules[parameter.module].0);
+        (tree.class_at(target), parameter.path.clone(), parameter.label.clone(), owner)
     } else {
         return Err(Status::BadObjectNumber);
     };
@@ -157,26 +323,68 @@ pub fn call(
         (2, 10) => return answer(1, empty().long(owner)),
         _ => {}
     }
+    // OcaWorker GetPorts: the ports of a processing block, as its signal paths name them
+    if method == (2, 5) {
+        let ports = tree.ports(target);
+        return answer(1, ports.iter().fold(empty().short(ports.len() as u16), |writer, (direction, index, control)| port(writer, target, *direction, *index, *control)));
+    }
     let Some(parameter) = parameter else {
-        let blocks = || tree.modules.values().map(|block| block.0);
-        let held: Vec<u32> = match block {
-            Some((_, members)) => members.to_vec(),
-            None => blocks().collect(),
+        let held: Vec<u32> = match (block, container) {
+            (Some((_, members)), _) => members.to_vec(),
+            (None, Some(container)) => container.members.clone(),
+            (None, None) => tree.modules.values().map(|block| block.0).collect(),
         };
-        let class_at = |number: &u32| tree.parameters.get(number).map_or(BLOCK, |parameter| class_of(&parameter.kind));
-        return match method {
-            (3, 5) => answer(1, held.iter().fold(empty().short(held.len() as u16), |writer, number| member(writer, *number, class_at(number)))),
-            (3, 6) => {
-                let mut all: Vec<(u32, u32)> = held.iter().map(|number| (*number, target)).collect();
-                if target == ROOT {
-                    all.extend(tree.modules.values().flat_map(|block| block.1.iter().map(|number| (*number, block.0))));
+        // the module blocks under the root also list their members
+        let all = || {
+            let mut all = tree.below(target, &held);
+            if target == ROOT {
+                for (number, members) in tree.modules.values() {
+                    all.extend(tree.below(*number, members));
                 }
-                answer(1, all.iter().fold(empty().short(all.len() as u16), |writer, (number, container)| member(writer, *number, class_at(number)).long(*container)))
+            }
+            all
+        };
+        return match method {
+            (3, 5) => answer(1, held.iter().fold(empty().short(held.len() as u16), |writer, number| member(writer, *number, tree.class_at(*number)))),
+            (3, 6) => {
+                let all = all();
+                answer(1, all.iter().fold(empty().short(all.len() as u16), |writer, (number, holder)| member(writer, *number, tree.class_at(*number)).long(*holder)))
+            }
+            // OcaBlock GetSignalPaths, and GetSignalPathsRecursive
+            (3, 9 | 10) => {
+                let mut paths: Vec<(u32, u32, bool)> = container.map_or_else(Vec::new, |container| container.paths.clone());
+                if target == ROOT {
+                    paths.extend(&tree.root_paths);
+                }
+                if method.1 == 10 {
+                    paths.extend(all().iter().filter_map(|(number, _)| tree.blocks.get(number)).flat_map(|block| block.paths.iter().copied()));
+                }
+                Ok((1, signal_paths(tree, &paths).0))
             }
             _ => Err(Status::NotImplemented),
         };
     };
     let value = || read(&parameter.path);
+    // OcaGain GetGain 4.1 and SetGain 4.2; OcaMute GetState 4.1 and SetState 4.2
+    if let Some(standard) = tree.standard_of(target) {
+        return match (standard, &parameter.kind, method) {
+            (Standard::Gain, Kind::Number { min, max, .. }, (4, 1)) => answer(3, encode(&parameter.kind, &value()).float(*min as f32).float(*max as f32)),
+            (Standard::Gain, _, (4, 2)) => {
+                write(parameter, decode(&parameter.kind, parameters)?)?;
+                answer(0, empty())
+            }
+            (Standard::Mute, _, (4, 1)) => answer(1, tree.encode_at(target, &value())),
+            (Standard::Mute, _, (4, 2)) => {
+                let state = Reader(parameters).byte().ok_or(Status::ParameterError)?;
+                if !(1..=2).contains(&state) {
+                    return Err(Status::ParameterOutOfRange);
+                }
+                write(parameter, json!(state == 1))?;
+                answer(0, empty())
+            }
+            _ => Err(Status::NotImplemented),
+        };
+    }
     match (&parameter.kind, method) {
         (Kind::Bool | Kind::Action | Kind::Text, (5, 1)) => answer(1, encode(&parameter.kind, &value())),
         (Kind::Number { min, max, .. }, (5, 1)) => answer(3, encode(&parameter.kind, &value()).float(*min as f32).float(*max as f32)),
@@ -238,6 +446,36 @@ mod tests {
             assert!(call(&tree, *number, set, &encoded.0, "tap", &|_| Value::Null, &write).is_ok(), "{}", parameter.path);
             assert_eq!(sent.borrow().as_ref(), Some(&value), "{}", parameter.path);
         }
+    }
+
+    #[test]
+    fn blocks_hold_their_parameters_and_say_the_signal_paths() {
+        wbs_plugin::blocks::declare(
+            r#"{"format": 1, "devices": [{"device": "T1", "title": "Test", "blocks": [
+                {"id": "gain", "label": "GAIN", "role": "gain", "parameters": ["blocktest/level"]},
+                {"id": "mute", "label": "MUTE", "role": "mute", "parameters": ["blocktest/mute"]}],
+              "connections": [["gain", "mute"]]}]}"#,
+        );
+        let tree = Tree::new(
+            [
+                Param::number("blocktest", "blocktest/level", "LEVEL", -60.0, 10.0, "dB", 0.1),
+                Param::boolean("blocktest", "blocktest/mute", "MUTE"),
+            ]
+            .into_iter(),
+        );
+        let (level, mute) = (tree.numbers["blocktest/level"], tree.numbers["blocktest/mute"]);
+        assert_eq!((level, mute), (number_of("blocktest/level"), number_of("blocktest/mute")));
+        assert_eq!((tree.standard_of(level), tree.standard_of(mute)), (Some(Standard::Gain), Some(Standard::Mute)));
+        let write = |_: &Param, _: Value| Ok(());
+        let ask = |target, method| call(&tree, target, method, &[], "tap", &|_| json!(true), &write);
+        let module = tree.modules["blocktest"].clone();
+        assert_eq!(module.1.len(), 1, "the module block holds the device block only");
+        // one signal path: count 1, then index 1
+        let (_, paths) = ask(module.1[0], (3, 9)).unwrap();
+        assert_eq!(&paths[..4], &[0, 1, 0, 1]);
+        assert_eq!(ask(mute, (4, 1)).unwrap().1, [1]);
+        let (count, ports) = ask(tree.holders[&level], (2, 5)).unwrap();
+        assert_eq!((count, &ports[..2]), (1, &[0u8, 1][..]));
     }
 
     #[test]
