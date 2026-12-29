@@ -8,11 +8,11 @@ these trade names or marks except as needed to describe the origin of the work (
 
 libaes70.NET
 ------------
-The controller (controller/) uses libaes70.NET, kept unchanged as the submodule libaes70.NET/.
+The controller (controller/) uses libaes70.NET, kept unchanged as the submodule SUB MODULE - libaes70.NET/.
 
   Source:    https://github.com/DeutscheSoft/libaes70.NET
   Copyright: (C) 2018 - 2025 Arne Goedeke, DeusO GmbH
-  License:   MIT (libaes70.NET/LICENSE)
+  License:   MIT (SUB MODULE - libaes70.NET/LICENSE)
 
 AES70 is a standard of the Audio Engineering Society; OCA (Open Control Architecture) is its object model, developed by
 the OCA Alliance. The device (rust/) is written here; it has no code of another AES70 library.
