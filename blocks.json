@@ -1,0 +1,163 @@
+{
+ "format": 1,
+ "devices": [
+  {
+   "device": "M9018",
+   "title": "AES70 Device and Objects",
+   "plugin": "aes70",
+   "source": [
+    "rust/src/lib.rs",
+    "rust/src/server.rs",
+    "rust/src/wire.rs",
+    "rust/src/tree.rs",
+    "rust/src/plugin.rs",
+    "web/index.ts"
+   ],
+   "blocks": [
+    {
+     "id": "announce",
+     "label": "BONJOUR",
+     "role": "output",
+     "does": "Announces _oca._tcp while the install profile serves the network; else TCP listens on 127.0.0.1 only"
+    },
+    {
+     "id": "tcp",
+     "label": "TCP 9018",
+     "role": "input",
+     "does": "OCP.1 on TCP port 9018 (WBS_AES70_PORT), at most 32 controllers, a taken port is tried again"
+    },
+    {
+     "id": "decode",
+     "label": "OCP.1 DECODE",
+     "role": "processor",
+     "does": "Sync byte 0x3B, messages at most 1 MiB; commands, commands wanting a response, keep-alives"
+    },
+    {
+     "id": "watch",
+     "label": "KEEP ALIVE",
+     "role": "detector",
+     "does": "Closes a controller silent for 3 keep-alive intervals, at most 600 s"
+    },
+    {
+     "id": "dispatch",
+     "label": "COMMAND DISPATCH",
+     "role": "switch",
+     "does": "By target object: 1 device manager, 4 subscription manager, 100 root, a module block or a parameter"
+    },
+    {
+     "id": "tree",
+     "label": "OBJECT TREE",
+     "role": "store",
+     "does": "One block per module, one object per parameter, numbers hashed from the path (FNV-1a); rebuilt when the count changes"
+    },
+    {
+     "id": "control",
+     "label": "CONTROL SWITCH",
+     "role": "switch",
+     "does": "Writes need CONTROL on (default on, saved in aes70.json) and a peer allowed by WBS_CONTROL_PEERS"
+    },
+    {
+     "id": "registry",
+     "label": "PARAMETER REGISTRY",
+     "role": "store",
+     "does": "The Tap's parameters: get and set by path"
+    },
+    {
+     "id": "subscriptions",
+     "label": "SUBSCRIPTIONS",
+     "role": "store",
+     "does": "Per controller: PropertyChanged of one object, first or second event model"
+    },
+    {
+     "id": "changes",
+     "label": "CHANGE POLL",
+     "role": "detector",
+     "does": "Every 100 ms reads the parameters changed since the last revision"
+    },
+    {
+     "id": "reply",
+     "label": "RESPONSE / NOTIFY",
+     "role": "output",
+     "does": "Encodes responses, notifications and keep-alives back on the controller's TCP stream"
+    },
+    {
+     "id": "status",
+     "label": "STATUS API",
+     "role": "output",
+     "does": "GET /api/aes70 counts; GET /api/aes70/objects first 300 matches; POST {control}"
+    }
+   ],
+   "connections": [
+    [
+     "tcp",
+     "decode"
+    ],
+    [
+     "decode",
+     "dispatch"
+    ],
+    [
+     "dispatch",
+     "tree"
+    ],
+    [
+     "announce",
+     "tcp",
+     "control"
+    ],
+    [
+     "decode",
+     "watch",
+     "control"
+    ],
+    [
+     "watch",
+     "tcp",
+     "control"
+    ],
+    [
+     "dispatch",
+     "subscriptions"
+    ],
+    [
+     "tree",
+     "control"
+    ],
+    [
+     "control",
+     "registry"
+    ],
+    [
+     "registry",
+     "tree"
+    ],
+    [
+     "registry",
+     "changes"
+    ],
+    [
+     "tree",
+     "reply"
+    ],
+    [
+     "subscriptions",
+     "changes",
+     "control"
+    ],
+    [
+     "changes",
+     "reply"
+    ],
+    [
+     "tree",
+     "status"
+    ],
+    [
+     "status",
+     "control",
+     "control"
+    ]
+   ]
+  }
+ ]
+}
