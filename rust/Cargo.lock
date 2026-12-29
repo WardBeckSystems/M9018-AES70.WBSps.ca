@@ -262,7 +262,7 @@ dependencies = [
 [[package]]
 name = "wbs-common"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=1639b6374915955e198635035673b2530de53d3d#1639b6374915955e198635035673b2530de53d3d"
 dependencies = [
  "libc",
  "serde_json",
@@ -272,7 +272,7 @@ dependencies = [
 [[package]]
 name = "wbs-log"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=1639b6374915955e198635035673b2530de53d3d#1639b6374915955e198635035673b2530de53d3d"
 dependencies = [
  "serde_json",
 ]
@@ -280,7 +280,7 @@ dependencies = [
 [[package]]
 name = "wbs-net"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=1639b6374915955e198635035673b2530de53d3d#1639b6374915955e198635035673b2530de53d3d"
 dependencies = [
  "socket2 0.5.10",
  "wbs-common",
@@ -289,7 +289,7 @@ dependencies = [
 [[package]]
 name = "wbs-plugin"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=1639b6374915955e198635035673b2530de53d3d#1639b6374915955e198635035673b2530de53d3d"
 dependencies = [
  "serde_json",
  "wbs-common",
@@ -300,12 +300,12 @@ dependencies = [
 [[package]]
 name = "wbs-plugin-build"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=1639b6374915955e198635035673b2530de53d3d#1639b6374915955e198635035673b2530de53d3d"
 
 [[package]]
 name = "wbs-sdp"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=1639b6374915955e198635035673b2530de53d3d#1639b6374915955e198635035673b2530de53d3d"
 dependencies = [
  "wbs-common",
 ]
@@ -313,7 +313,7 @@ dependencies = [
 [[package]]
 name = "wbs-values"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=1639b6374915955e198635035673b2530de53d3d#1639b6374915955e198635035673b2530de53d3d"
 dependencies = [
  "serde_json",
 ]

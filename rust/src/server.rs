@@ -218,9 +218,9 @@ fn transmit() {
         let tree = current_tree();
         for entry in &changed {
             let Some(number) = tree.numbers.get(&entry.param.path) else { continue };
-            let property = tree::property_of(&entry.param.kind);
+            let property = tree.property_at(*number);
             let mut data = Writer::default().short(property.0).short(property.1).0;
-            data.extend(tree::encode(&entry.param.kind, &entry.value).0);
+            data.extend(tree.encode_at(*number, &entry.value).0);
             // the change type: the current value changed
             data.push(1);
             for client in &listening {
