@@ -8,7 +8,7 @@ use crate::wire::{Reader, Status, Writer};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 use wbs_plugin::blocks::Graph;
-use wbs_plugin::params::{Kind, Param};
+use wbs_plugin::params::{Kind, Parameter};
 
 pub const DEVICE_MANAGER: u32 = 1;
 pub const SUBSCRIPTION_MANAGER: u32 = 4;
@@ -20,7 +20,7 @@ pub struct Tree {
     /// module name → (block number, the object numbers of its parameters)
     pub modules: BTreeMap<&'static str, (u32, Vec<u32>)>,
     /// object number → parameter
-    pub parameters: HashMap<u32, Param>,
+    pub parameters: HashMap<u32, Parameter>,
     /// parameter path → object number
     pub numbers: HashMap<String, u32>,
     /// the blocks of the devices inside the module blocks (wbs_plugin::blocks): object number → block
@@ -50,7 +50,7 @@ fn number_of(path: &str) -> u32 {
 }
 
 impl Tree {
-    pub fn new(parameters: impl Iterator<Item = Param>) -> Tree {
+    pub fn new(parameters: impl Iterator<Item = Parameter>) -> Tree {
         let mut tree = Tree::default();
         let mut taken = std::collections::HashSet::new();
         let mut free = |path: &str| {
@@ -60,7 +60,7 @@ impl Tree {
             }
             number
         };
-        let mut sorted: Vec<Param> = parameters.collect();
+        let mut sorted: Vec<Parameter> = parameters.collect();
         sorted.sort_by(|first, second| first.path.cmp(&second.path));
         for parameter in sorted {
             let number = free(&parameter.path);
@@ -284,7 +284,7 @@ pub fn call(
     parameters: &[u8],
     device_name: &str,
     read: &dyn Fn(&str) -> Value,
-    write: &dyn Fn(&Param, Value) -> Result<(), Status>,
+    write: &dyn Fn(&Parameter, Value) -> Result<(), Status>,
 ) -> Result<(u8, Vec<u8>), Status> {
     let answer = |count: u8, writer: Writer| Ok((count, writer.0));
     let empty = Writer::default;
@@ -414,11 +414,11 @@ mod tests {
     fn sample() -> Tree {
         Tree::new(
             [
-                Param::number("faders", "faders/1/level", "FADERS 1 · LEVEL", -60.0, 10.0, "dB", 0.1),
-                Param::boolean("faders", "faders/1/on", "FADERS 1 · ON"),
-                Param::options("equaliser", "equaliser/shape", "SHAPE", &["BELL", "SHELF"]),
-                Param::text("equaliser", "equaliser/name", "NAME"),
-                Param::action("equaliser", "equaliser/flat", "FLAT"),
+                Parameter::number("faders", "faders/1/level", "FADERS 1 · LEVEL", -60.0, 10.0, "dB", 0.1),
+                Parameter::boolean("faders", "faders/1/on", "FADERS 1 · ON"),
+                Parameter::options("equaliser", "equaliser/shape", "SHAPE", &["BELL", "SHELF"]),
+                Parameter::text("equaliser", "equaliser/name", "NAME"),
+                Parameter::action("equaliser", "equaliser/flat", "FLAT"),
             ]
             .into_iter(),
         )
@@ -431,7 +431,7 @@ mod tests {
         for (number, parameter) in &tree.parameters {
             let (get, set) = if matches!(parameter.kind, Kind::Enum(_)) { ((4, 1), (4, 2)) } else { ((5, 1), (5, 2)) };
             let sent = std::cell::RefCell::new(None);
-            let write = |_: &Param, value: Value| {
+            let write = |_: &Parameter, value: Value| {
                 *sent.borrow_mut() = Some(value);
                 Ok(())
             };
@@ -458,15 +458,15 @@ mod tests {
         );
         let tree = Tree::new(
             [
-                Param::number("blocktest", "blocktest/level", "LEVEL", -60.0, 10.0, "dB", 0.1),
-                Param::boolean("blocktest", "blocktest/mute", "MUTE"),
+                Parameter::number("blocktest", "blocktest/level", "LEVEL", -60.0, 10.0, "dB", 0.1),
+                Parameter::boolean("blocktest", "blocktest/mute", "MUTE"),
             ]
             .into_iter(),
         );
         let (level, mute) = (tree.numbers["blocktest/level"], tree.numbers["blocktest/mute"]);
         assert_eq!((level, mute), (number_of("blocktest/level"), number_of("blocktest/mute")));
         assert_eq!((tree.standard_of(level), tree.standard_of(mute)), (Some(Standard::Gain), Some(Standard::Mute)));
-        let write = |_: &Param, _: Value| Ok(());
+        let write = |_: &Parameter, _: Value| Ok(());
         let ask = |target, method| call(&tree, target, method, &[], "tap", &|_| json!(true), &write);
         let module = tree.modules["blocktest"].clone();
         assert_eq!(module.1.len(), 1, "the module block holds the device block only");

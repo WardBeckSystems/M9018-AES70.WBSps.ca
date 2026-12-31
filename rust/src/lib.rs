@@ -77,7 +77,7 @@ fn start() {
         move || std::net::TcpListener::bind((address, port)),
         move |listener| {
             std::thread::Builder::new().name("aes70-server".into()).spawn(move || server::serve(listener)).ok();
-            wbs_log::info("AES70", &format!("OCP.1 on {address}:{port}"));
+            wbs_log::information("AES70", &format!("OCP.1 on {address}:{port}"));
             if !local {
                 announce(port);
             }
@@ -91,7 +91,7 @@ fn announce(port: u16) {
     let Some(daemon) = DAEMON.get_or_init(|| mdns_sd::ServiceDaemon::new().ok()) else { return };
     let name = format!("Ward-Beck Audio Tap {}", wbs_sdp::host_name());
     let properties = [("txtvers", "1"), ("protovers", "1")];
-    match mdns_sd::ServiceInfo::new("_oca._tcp.local.", &name, &wbs_sdp::mdns_host(), wbs_net::host_v4().to_string(), port, &properties[..]) {
+    match mdns_sd::ServiceInfo::new("_oca._tcp.local.", &name, &wbs_sdp::mdns_host(), wbs_net::host_ip_version_4().to_string(), port, &properties[..]) {
         Ok(information) => {
             if let Err(error) = daemon.register(information) {
                 wbs_log::warn("AES70", &format!("Bonjour: {error}"));

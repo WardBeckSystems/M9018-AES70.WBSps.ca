@@ -4,7 +4,7 @@
 
 use serde_json::{json, Value};
 use std::sync::Mutex;
-use wbs_plugin::params::{self, Param};
+use wbs_plugin::params::{self, Parameter};
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
 static STATE: Mutex<Option<Value>> = Mutex::new(None);
@@ -38,13 +38,13 @@ impl Plugin for Demo {
 
 fn main() -> std::io::Result<()> {
     wbs_plugin::register(&Demo);
-    let parameter = |made: Param, key: &str| made.read("/api/demo", format!("/{key}")).write("/api/demo", format!("{{\"{key}\": $v}}"));
+    let parameter = |made: Parameter, key: &str| made.read("/api/demo", format!("/{key}")).write("/api/demo", format!("{{\"{key}\": $v}}"));
     params::declare(vec![
-        parameter(Param::number("demo", "demo/level", "LEVEL", -60.0, 10.0, "dB", 0.1), "level"),
-        parameter(Param::boolean("demo", "demo/on", "ON"), "on"),
-        parameter(Param::options("demo", "demo/shape", "SHAPE", &["BELL", "SHELF"]), "shape"),
-        parameter(Param::text("demo", "demo/name", "NAME"), "name"),
-        Param::action("demo", "demo/flat", "FLAT").write("/api/demo", "{\"flattened\": 1}"),
+        parameter(Parameter::number("demo", "demo/level", "LEVEL", -60.0, 10.0, "dB", 0.1), "level"),
+        parameter(Parameter::boolean("demo", "demo/on", "ON"), "on"),
+        parameter(Parameter::options("demo", "demo/shape", "SHAPE", &["BELL", "SHELF"]), "shape"),
+        parameter(Parameter::text("demo", "demo/name", "NAME"), "name"),
+        Parameter::action("demo", "demo/flat", "FLAT").write("/api/demo", "{\"flattened\": 1}"),
     ]);
     params::refresh(None);
     std::thread::spawn(|| loop {

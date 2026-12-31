@@ -162,7 +162,7 @@ fn run(client: &Client, command: &wire::Command) -> Result<(u8, Vec<u8>), Status
     }
     params::want();
     let read = |path: &str| params::find_served(path).map_or(serde_json::Value::Null, |entry| entry.value);
-    let write = |parameter: &params::Param, value: serde_json::Value| {
+    let write = |parameter: &params::Parameter, value: serde_json::Value| {
         if !wbs_common::guard::control_write_allowed(client.peer, None) || !crate::control() {
             return Err(Status::PermissionDenied);
         }
@@ -237,13 +237,13 @@ fn transmit() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wbs_plugin::params::Param;
+    use wbs_plugin::params::Parameter;
 
     /// With WBS_CONTROL_PEERS set, a Set from an address that is not listed is answered PermissionDenied, although
     /// CONTROL is on; a Get still answers.
     #[test]
     fn an_unlisted_address_reads_and_does_not_write() {
-        params::declare(vec![Param::boolean("aes70test", "aes70test/on", "AES70TEST · ON").write("/api/aes70test", r#"{"on": $v}"#)]);
+        params::declare(vec![Parameter::boolean("aes70test", "aes70test/on", "AES70TEST · ON").write("/api/aes70test", r#"{"on": $v}"#)]);
         wbs_common::guard::set_control_peers(Some("192.0.2.10"));
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let client = |peer: &str| Client {

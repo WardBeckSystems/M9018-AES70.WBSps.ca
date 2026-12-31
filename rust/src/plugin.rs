@@ -2,7 +2,7 @@
 //! AES70 plugs in /api/aes70 and starts its server on :9018.
 
 use serde_json::json;
-use wbs_plugin::reply::loads_obj;
+use wbs_plugin::reply::loads_object;
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
 struct Aes70;
@@ -38,7 +38,7 @@ impl Plugin for Aes70 {
     }
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
         (path == "/api/aes70").then(|| {
-            loads_obj(body).map(|request| {
+            loads_object(body).map(|request| {
                 if let Some(on) = request.get("control").and_then(|value| value.as_bool()) {
                     crate::set_control(on);
                 }
@@ -51,5 +51,5 @@ impl Plugin for Aes70 {
 /// Plug AES70 into the host.
 pub fn plug() {
     wbs_plugin::register(&Aes70);
-    wbs_plugin::params::declare(vec![wbs_plugin::params::Param::boolean("aes70", "aes70/control", "AES70 · CONTROL").read("/api/aes70", "/control")]);
+    wbs_plugin::params::declare(vec![wbs_plugin::params::Parameter::boolean("aes70", "aes70/control", "AES70 · CONTROL").read("/api/aes70", "/control")]);
 }
