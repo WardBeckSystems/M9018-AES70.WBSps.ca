@@ -88,7 +88,7 @@ fn start() {
 /// Announces the device by Bonjour, so that controllers find it.
 fn announce(port: u16) {
     static DAEMON: OnceLock<Option<mdns_sd::ServiceDaemon>> = OnceLock::new();
-    let Some(daemon) = DAEMON.get_or_init(|| mdns_sd::ServiceDaemon::new().ok()) else { return };
+    let Some(daemon) = DAEMON.get_or_init(|| wbs_net::service_daemon().ok()) else { return };
     let name = format!("Ward-Beck Audio Tap {}", wbs_sdp::host_name());
     let properties = [("txtvers", "1"), ("protovers", "1")];
     match mdns_sd::ServiceInfo::new("_oca._tcp.local.", &name, &wbs_sdp::mdns_host(), wbs_net::host_ip_version_4().to_string(), port, &properties[..]) {
