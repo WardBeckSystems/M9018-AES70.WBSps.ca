@@ -174,6 +174,13 @@ fn run(client: &Client, command: &wire::Command) -> Result<(u8, Vec<u8>), Status
     tree::call(&current_tree(), command.target, method, &command.parameters, &wbs_sdp::host_name(), &read, &write)
 }
 
+/// The most objects that one controller subscribes to, and the longest context of a subscription in bytes.
+///
+/// Why: any machine on the network can subscribe, to any number of objects, and each context can have 65535 bytes. It is
+/// memory for as long as the controller stays connected.
+const MOST_SUBSCRIPTIONS: usize = 16_384;
+const LONGEST_CONTEXT: usize = 1_024;
+
 /// The subscription manager: AddSubscription (3,1), RemoveSubscription (3,2), and the second event model's
 /// AddSubscription (3,8) and RemoveSubscription (3,9). The event is always PropertyChanged of one object.
 fn subscription(client: &Client, method: (u16, u16), parameters: &[u8]) -> Result<(u8, Vec<u8>), Status> {
@@ -183,10 +190,16 @@ fn subscription(client: &Client, method: (u16, u16), parameters: &[u8]) -> Resul
     let mut reader = Reader(parameters);
     let emitter = reader.long().ok_or(Status::ParameterError)?;
     let (_level, _index) = (reader.short(), reader.short());
+    if matches!(method, (3, 1) | (3, 8)) {
+        let subscriptions = crate::lock(&client.subscriptions);
+        if subscriptions.len() >= MOST_SUBSCRIPTIONS && !subscriptions.contains_key(&emitter) {
+            return Err(Status::ProcessingFailed);
+        }
+    }
     match method {
         (3, 1) => {
             let subscriber = (|| Some((reader.long()?, reader.short()?, reader.short()?)))().ok_or(Status::ParameterError)?;
-            let length = reader.short().ok_or(Status::ParameterError)?;
+            let length = reader.short().filter(|length| *length as usize <= LONGEST_CONTEXT).ok_or(Status::ParameterError)?;
             let context = reader.take(length as usize).ok_or(Status::ParameterError)?.to_vec();
             crate::lock(&client.subscriptions).insert(emitter, Subscription::First(subscriber, context));
         }
@@ -238,6 +251,25 @@ fn transmit() {
 mod tests {
     use super::*;
     use wbs_plugin::params::Parameter;
+
+    /// One controller cannot fill the memory with subscriptions.
+    #[test]
+    fn the_subscriptions_of_a_controller_have_a_limit() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let client = Client { peer: None, stream: Mutex::new(TcpStream::connect(listener.local_addr().unwrap()).unwrap()), subscriptions: Default::default() };
+        let add = |emitter: u32, context: usize| {
+            let mut parameters = Writer::default().long(emitter).short(1).short(1).long(9).short(1).short(1).short(context as u16).0;
+            parameters.extend(vec![0; context]);
+            subscription(&client, (3, 1), &parameters)
+        };
+        assert!(add(1, LONGEST_CONTEXT).is_ok());
+        assert!(matches!(add(2, LONGEST_CONTEXT + 1), Err(Status::ParameterError)));
+        for emitter in 2..=MOST_SUBSCRIPTIONS as u32 {
+            assert!(add(emitter, 0).is_ok());
+        }
+        assert!(matches!(add(70_000, 0), Err(Status::ProcessingFailed)));
+        assert!(add(5, 0).is_ok(), "a known one again");
+    }
 
     /// With WBS_CONTROL_PEERS set, a Set from an address that is not listed is answered PermissionDenied, although
     /// CONTROL is on; a Get still answers.
