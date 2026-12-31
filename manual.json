@@ -1,0 +1,153 @@
+{
+  "modules": [
+    {
+      "model": "M9018",
+      "name": "AES70 Device",
+      "purpose": "This module lets AES70 controllers read and set the console. AES70 is the control standard of the Audio Engineering Society, also known as OCA (Open Control Architecture). Use it to connect a controller and to permit or stop its changes.",
+      "works": "The Audio Tap is an AES70 device on TCP (Transmission Control Protocol) port 9018. It uses the protocol OCP.1. Each parameter is one object, and each Tap module is one block of objects. The device announces itself on Bonjour as _oca._tcp. Changes go to the controllers that asked for them every 100 ms.",
+      "controls": [
+        {
+          "name": "CONTROL",
+          "does": "Permits controllers to set values. When it is off, they can only read. The key lights while it is on. It starts on.",
+          "match": [
+            "[data-aes70=\"control\"]"
+          ]
+        },
+        {
+          "name": "PORT",
+          "does": "Shows the port that a controller joins: 9018. SHUT means that the port is not open.",
+          "match": [
+            "[data-aes70-port]"
+          ]
+        },
+        {
+          "name": "Network line",
+          "does": "Shows THE NETWORK · BONJOUR, or THIS COMPUTER ONLY.",
+          "match": [
+            "[data-aes70-where]"
+          ]
+        },
+        {
+          "name": "Counts",
+          "does": "OBJECTS is the number of parameters. BLOCKS is the number of Tap modules. CONTROLLERS is the number of controllers that are connected.",
+          "match": [
+            "[data-aes70-counts]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "connect a controller",
+          "steps": [
+            "Push CONTROL until it lights, if the controller must change values.",
+            "Look for the Tap in the device list of the controller.",
+            "If it is not there, type the address of this computer and port 9018.",
+            "Look at CONTROLLERS."
+          ],
+          "result": "CONTROLLERS counts up, and the controller shows the objects."
+        },
+        {
+          "title": "stop all changes from outside",
+          "steps": [
+            "Push CONTROL until it is dark.",
+            "Set a value with the controller."
+          ],
+          "result": "The controller can still read, but its change is refused."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The PORT line shows NO TAP.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap on this computer. If you do not have it, push the NO TAP screen to download it."
+        },
+        {
+          "sign": "The module shows NOT SERVED: THE PORT IS TAKEN.",
+          "cause": "Another program on this computer uses port 9018.",
+          "remedy": "Stop that program, or start the Tap with another port in WBS_AES70_PORT."
+        },
+        {
+          "sign": "The controller gets PermissionDenied.",
+          "cause": "CONTROL is off.",
+          "remedy": "Push CONTROL until it lights."
+        },
+        {
+          "sign": "The controller finds no device.",
+          "cause": "The line shows THIS COMPUTER ONLY, or the controller uses UDP or a secure connection.",
+          "remedy": "Install the Tap with a profile that announces. Set the controller to normal OCP.1 on TCP."
+        }
+      ],
+      "notes": [
+        "At most 32 controllers can be connected at the same time.",
+        "The standard permits locks and matrices, but this device has none."
+      ]
+    },
+    {
+      "model": "M9018",
+      "name": "AES70 Objects",
+      "purpose": "This wide module lists the AES70 objects of the Audio Tap with their number, path and value. Use it to find the object that a controller must use. AES70 is the control standard of the Audio Engineering Society.",
+      "works": "The list shows the parameters that have your text in their path. It reads the values once a second. The number of an object comes from its path, so it is the same after a restart.",
+      "controls": [
+        {
+          "name": "PATH",
+          "does": "Takes a part of a path. The list starts with faders/1/. Capitals and small letters must be the same. An empty box shows all objects.",
+          "match": [
+            "[data-aes70-filter]"
+          ]
+        },
+        {
+          "name": "Total line",
+          "does": "Shows how many objects match, and how many are SHOWN. The list has room for 300.",
+          "match": [
+            "[data-aes70-total]"
+          ]
+        },
+        {
+          "name": "Object list",
+          "does": "Shows the number, the path and the value of each object. Hold the pointer on a line to read its class.",
+          "match": [
+            "[data-aes70-list]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "find the number of a parameter",
+          "steps": [
+            "Type a part of the path in PATH, such as faders/3/.",
+            "Look for the line of the parameter.",
+            "Move the control on the console to be sure.",
+            "Type the number in the controller."
+          ],
+          "result": "The value in the list and in the controller follow the control."
+        },
+        {
+          "title": "check a change from a controller",
+          "steps": [
+            "Type the path of the object in PATH.",
+            "Set a value with the controller.",
+            "Look at the value in the list."
+          ],
+          "result": "The list shows the new value within one second."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The total line shows 0 OBJECTS.",
+          "cause": "No path has your text.",
+          "remedy": "Type less text, in small letters. Do not put a / at the start."
+        },
+        {
+          "sign": "The list is empty and has no total.",
+          "cause": "The Audio Tap does not run.",
+          "remedy": "Look at the PORT line of AES70 DEVICE."
+        },
+        {
+          "sign": "The object that you look for is not in a long list.",
+          "cause": "More than 300 objects match.",
+          "remedy": "Type more of the path."
+        }
+      ]
+    }
+  ]
+}

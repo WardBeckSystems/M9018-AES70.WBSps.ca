@@ -62,6 +62,104 @@ on objects, and subscribes to their changes.
 
 The library is a controller only, so the device is written here, in Rust, and the library drives and checks it.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### M9018 AES70 Device
+
+#### What it is for
+
+This module lets AES70 controllers read and set the console. AES70 is the control standard of the Audio Engineering Society, also known as OCA (Open Control Architecture). Use it to connect a controller and to permit or stop its changes.
+
+#### How it works
+
+The Audio Tap is an AES70 device on TCP (Transmission Control Protocol) port 9018. It uses the protocol OCP.1. Each parameter is one object, and each Tap module is one block of objects. The device announces itself on Bonjour as \_oca.\_tcp. Changes go to the controllers that asked for them every 100 ms.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **CONTROL** | Permits controllers to set values. When it is off, they can only read. The key lights while it is on. It starts on. |
+| 2 | **PORT** | Shows the port that a controller joins: 9018. SHUT means that the port is not open. |
+| 3 | **Network line** | Shows THE NETWORK · BONJOUR, or THIS COMPUTER ONLY. |
+| 4 | **Counts** | OBJECTS is the number of parameters. BLOCKS is the number of Tap modules. CONTROLLERS is the number of controllers that are connected. |
+
+#### How to connect a controller
+
+1. Push CONTROL until it lights, if the controller must change values.
+2. Look for the Tap in the device list of the controller.
+3. If it is not there, type the address of this computer and port 9018.
+4. Look at CONTROLLERS.
+
+**Result:** CONTROLLERS counts up, and the controller shows the objects.
+
+#### How to stop all changes from outside
+
+1. Push CONTROL until it is dark.
+2. Set a value with the controller.
+
+**Result:** The controller can still read, but its change is refused.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The PORT line shows NO TAP. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap on this computer. If you do not have it, push the NO TAP screen to download it. |
+| The module shows NOT SERVED: THE PORT IS TAKEN. | Another program on this computer uses port 9018. | Stop that program, or start the Tap with another port in WBS\_AES70\_PORT. |
+| The controller gets PermissionDenied. | CONTROL is off. | Push CONTROL until it lights. |
+| The controller finds no device. | The line shows THIS COMPUTER ONLY, or the controller uses UDP or a secure connection. | Install the Tap with a profile that announces. Set the controller to normal OCP.1 on TCP. |
+
+#### Good to know
+
+- At most 32 controllers can be connected at the same time.
+- The standard permits locks and matrices, but this device has none.
+
+### M9018 AES70 Objects
+
+#### What it is for
+
+This wide module lists the AES70 objects of the Audio Tap with their number, path and value. Use it to find the object that a controller must use. AES70 is the control standard of the Audio Engineering Society.
+
+#### How it works
+
+The list shows the parameters that have your text in their path. It reads the values once a second. The number of an object comes from its path, so it is the same after a restart.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **PATH** | Takes a part of a path. The list starts with faders/1/. Capitals and small letters must be the same. An empty box shows all objects. |
+| 2 | **Total line** | Shows how many objects match, and how many are SHOWN. The list has room for 300. |
+| 3 | **Object list** | Shows the number, the path and the value of each object. Hold the pointer on a line to read its class. |
+
+#### How to find the number of a parameter
+
+1. Type a part of the path in PATH, such as faders/3/.
+2. Look for the line of the parameter.
+3. Move the control on the console to be sure.
+4. Type the number in the controller.
+
+**Result:** The value in the list and in the controller follow the control.
+
+#### How to check a change from a controller
+
+1. Type the path of the object in PATH.
+2. Set a value with the controller.
+3. Look at the value in the list.
+
+**Result:** The list shows the new value within one second.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The total line shows 0 OBJECTS. | No path has your text. | Type less text, in small letters. Do not put a / at the start. |
+| The list is empty and has no total. | The Audio Tap does not run. | Look at the PORT line of AES70 DEVICE. |
+| The object that you look for is not in a long list. | More than 300 objects match. | Type more of the path. |
+<!-- /made:manual -->
+
 ## How to use
 
 <!-- made:use -->
