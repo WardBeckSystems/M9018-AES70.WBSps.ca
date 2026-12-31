@@ -165,17 +165,7 @@ The list shows the parameters that have your text in their path. It reads the va
 <!-- made:use -->
 Open the XTM at [#discovery](https://xtm.wbsps.ca/#discovery). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-**M9018 AES70 Device**
-
-1. WATCH the address your controller joins.
-2. PUSH CONTROL to let controllers set values.
-3. WATCH the count go up.
-
-**M9018 AES70 Objects**
-
-1. TYPE part of a path.
-2. TYPE that path in your controller.
-3. WATCH the objects and values.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 ```sh
